@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>숫자 합치기</title>
+<meta name="description" content="같은 숫자를 밀어 합쳐 2048을 만드는 숫자 퍼즐 게임">
+<meta name="theme-color" content="#0b1436">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="숫자 합치기">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("numpuzzle.theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+</head>
+<body>
+<main class="app">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">2048</div>
+        <div>
+          <h1>숫자 합치기</h1>
+          
+        </div>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="밝은 화면으로 바꾸기">☀️</button>
+    </header>
+    <p class="howto">같은 숫자를 밀어 합쳐 2048을 만들어 보세요.</p>
+
+    <section class="bar" aria-label="점수">
+      <div class="stat score"><span class="label">점수</span><span class="value" id="score">0</span><span class="gain" id="gain" aria-hidden="true"></span></div>
+      <div class="stat best"><span class="label">최고 점수</span><span class="value" id="best">0</span></div>
+    </section>
+
+    <section class="actions">
+      <button class="btn secondary" id="undoBtn" type="button" disabled>↩︎ 되돌리기</button>
+      <button class="btn" id="newBtn" type="button">＋ 새 게임</button>
+    </section>
+
+    <section class="board" id="board" aria-label="게임판">
+      <div class="cells" id="cells" aria-hidden="true"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="panel" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+          <div class="emoji" id="ovEmoji">2048</div>
+          <h2 id="ovTitle"></h2>
+          <p id="ovText"></p>
+          <div class="row" id="ovRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot"><span class="touch">게임판을 손가락으로 밀어 움직여요.</span><span class="pc">방향키 또는 W A S D로 움직여요.</span></p>
+  </div>
+</main>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
