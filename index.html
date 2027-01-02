@@ -17,7 +17,8 @@
 <script>
   (function () {
     var t = null;
-    try { t = localStorage.getItem("numpuzzle.theme"); } catch (e) {}
+    // 로그인한 계정의 이 기기 사본에만 테마가 있어요. 둘러보기 중에는 기기 설정을 따라요.
+    try { var c = JSON.parse(localStorage.getItem("numpuzzle.cache") || "null"); if (c) t = c.theme; } catch (e) {}
     if (t !== "light" && t !== "dark") t = (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", t);
   })();
@@ -27,6 +28,8 @@
 <main class="app">
   <div class="wrap">
     <header class="top">
+      <div class="top-left">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="메뉴" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <div class="brand">
         <div class="logo" aria-hidden="true">2048</div>
         <div>
@@ -34,9 +37,11 @@
           
         </div>
       </div>
+      </div>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="밝은 화면으로 바꾸기">☀️</button>
     </header>
     <p class="howto">같은 숫자를 밀어 합쳐 2048을 만들어 보세요.</p>
+    <p class="guest-note" id="guestNote" hidden>로그인하면 기록이 저장돼요</p>
 
     <section class="bar" aria-label="점수">
       <div class="stat score"><span class="label">점수</span><span class="value" id="score">0</span><span class="gain" id="gain" aria-hidden="true"></span></div>
@@ -64,7 +69,10 @@
     <p class="foot"><span class="touch">게임판을 손가락으로 밀어 움직여요.</span><span class="pc">방향키 또는 W A S D로 움직여요.</span></p>
   </div>
 </main>
+<script src="js/firebase-config.js"></script>
+<script src="js/ga.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>
+<script src="js/account.js"></script>
 </body>
 </html>

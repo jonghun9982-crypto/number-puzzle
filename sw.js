@@ -1,6 +1,6 @@
 /* 숫자 합치기 — 오프라인용 캐시 */
-var CACHE = "numpuzzle-v1";
-var FILES = ["./", "./index.html", "./style.css", "./logic.js", "./app.js", "./manifest.webmanifest",
+var CACHE = "numpuzzle-v2";
+var FILES = ["./", "./index.html", "./style.css", "./logic.js", "./app.js", "./js/firebase-config.js", "./js/ga.js", "./js/account.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -12,6 +12,7 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  if (new URL(e.request.url).origin !== location.origin) return;   // Firebase·GA 요청은 그대로 네트워크로
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
     return hit || fetch(e.request).then(function (res) {
       var copy = res.clone();

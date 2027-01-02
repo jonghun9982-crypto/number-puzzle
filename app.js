@@ -2,9 +2,6 @@
 (function () {
   "use strict";
   var L = window.NumPuzzleLogic;
-  var KEY_GAME = "numpuzzle.game";
-  var KEY_BEST = "numpuzzle.best";
-  var KEY_THEME = "numpuzzle.theme";
   var SLIDE_MS = 130;
 
   var board = document.getElementById("board");
@@ -30,15 +27,20 @@
   var tileEls = {};
 
   /* ---------- 저장 ---------- */
-  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-  function save() {
-    lsSet(KEY_GAME, JSON.stringify({
+  // 로그인했을 때만 저장해요 (계정 모듈이 클라우드로 보냄). 둘러보기 중에는 메모리에만 있어요.
+  function canStore() { return !!(window.NPAccount && window.NPAccount.isUser()); }
+  function track(name, params) { try { if (window.NPGA) window.NPGA.event(name, params); } catch (e) {} }
+  function exportGame() {
+    return {
       v: 1, grid: state.grid, score: state.score, won: state.won, keepGoing: state.keepGoing,
       over: state.over, moves: state.moves, prev: state.prev, nextId: state.nextId
-    }));
-    lsSet(KEY_BEST, String(best));
+    };
+  }
+
+  function save() {
+    if (!canStore()) return;
+    window.NPAccount.saveGame(exportGame(), best);
   }
 
   function validGrid(g) {
@@ -50,21 +52,38 @@
     });
   }
 
-  function load() {
-    best = parseInt(lsGet(KEY_BEST) || "0", 10) || 0;
-    var raw = lsGet(KEY_GAME);
-    if (!raw) return false;
+  function parseGame(raw) {
+    if (!raw) return null;
     try {
       var d = JSON.parse(raw);
-      if (!d || !validGrid(d.grid)) return false;
+      if (!d || !validGrid(d.grid)) return null;
       state = {
         grid: d.grid, score: d.score || 0, won: !!d.won, keepGoing: !!d.keepGoing, over: !!d.over,
         moves: d.moves || 0, nextId: d.nextId || (L.maxId(d.grid) + 1),
         prev: d.prev && validGrid(d.prev.grid) ? d.prev : null
       };
       if (state.prev) state.prev.won = !!state.prev.won;
-      return true;
-    } catch (e) { return false; }
+      return state;
+    } catch (e) { return null; }
+  }
+
+  // 계정 모듈이 클라우드(또는 이 기기 사본)에서 받은 기록을 넣어요. 없으면 새 게임.
+  function loadSaved(game, bestScore, fresh) {
+    best = parseInt(bestScore, 10) || 0;
+    var ok = game && parseGame(typeof game === "string" ? game : JSON.stringify(game));
+    if (!ok) {
+      state = { grid: L.emptyGrid(), score: 0, won: false, keepGoing: false, over: false, moves: 0, prev: null, nextId: 1 };
+      L.spawn(state.grid, state.nextId++);
+      L.spawn(state.grid, state.nextId++);
+      hideOverlay();
+      renderAll();
+      return;
+    }
+    if (state.score > best) best = state.score;
+    renderAll();
+    if (state.over) showOver();
+    else if (state.won && !state.keepGoing) showWin();
+    else hideOverlay();
   }
 
   /* ---------- 게임 흐름 ---------- */
@@ -75,6 +94,7 @@
     hideOverlay();
     renderAll();
     save();
+    track("game_start");
   }
 
   function snapshot() {
@@ -104,6 +124,7 @@
       if (L.isGameOver(state.grid)) {
         state.over = true;
         showOver();
+        track("game_over", { score_bucket: window.NPGA ? window.NPGA.scoreBucket(state.score) : "", score: state.score });
       }
       updateHud();
       save();
@@ -126,6 +147,7 @@
     renderAll();
     if (state.over) showOver();
     save();
+    track("undo");
   }
 
   function inProgress() {
@@ -296,6 +318,7 @@
   };
   window.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.body.classList.contains("starting") || document.body.classList.contains("dr-open")) return;
     var dir = KEYS[e.key];
     if (!dir) {
       if (e.key === "Escape" && overlay.dataset.kind === "confirm") hideOverlay();
@@ -341,10 +364,14 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t === "dark" ? "#0b1436" : "#e8ecff");
   }
-  themeBtn.addEventListener("click", function () {
-    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  function setTheme(next, silent) {
+    if (next !== "light" && next !== "dark") return;
     applyTheme(next);
-    lsSet(KEY_THEME, next);
+    if (!silent && canStore()) window.NPAccount.saveTheme(next);
+    if (window.NPAccount && window.NPAccount.refreshDrawer) window.NPAccount.refreshDrawer();
+  }
+  themeBtn.addEventListener("click", function () {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
     themeBtn.blur();
   });
 
@@ -353,18 +380,17 @@
   /* ---------- 시작 ---------- */
   for (var i = 0; i < 16; i++) { var c = document.createElement("div"); c.className = "cell"; cellsEl.appendChild(c); }
   applyTheme(document.documentElement.getAttribute("data-theme") || "dark");
-  if (!load()) newGame();
-  else {
-    renderAll();
-    if (state.over) showOver();
-    else if (state.won && !state.keepGoing) showWin();
-  }
+  // 저장된 기록은 로그인 뒤 계정 모듈이 클라우드에서 받아 넣어요. 그 전에는 새 게임(메모리)으로 시작해요.
+  loadSaved(null, 0, true);
 
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
 
   // 시안·점검용: 원하는 판을 넣을 수 있어요
+  window.NumPuzzleGame = { loadSaved: loadSaved, setTheme: setTheme };
+  if (window.NPAccount && window.NPAccount.attach) window.NPAccount.attach(window.NumPuzzleGame);
+
   window.NumPuzzle = {
     setState: function (values, opts) {
       opts = opts || {};
